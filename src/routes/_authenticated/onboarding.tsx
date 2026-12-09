@@ -12,10 +12,11 @@ import { monthKey, suggestAllocation } from "@/lib/finance/calc";
 import { toNumber } from "@/lib/finance/format";
 import { RISK_DESCRIPTIONS } from "@/lib/finance/risk";
 import { GOAL_TYPES, RISK_PROFILES, type Goal, type RiskProfile } from "@/lib/finance/types";
+import { useAccount } from "@/hooks/use-account";
 import { cn } from "@/lib/utils";
 import { newId, useFinance } from "@/store/finance";
 
-export const Route = createFileRoute("/onboarding")({
+export const Route = createFileRoute("/_authenticated/onboarding")({
   head: () => ({
     meta: [
       { title: "Get started – Finora AI" },
@@ -40,6 +41,7 @@ const GOAL_TARGETS: Record<string, number> = {
 
 function Onboarding() {
   const { state, ready, update, loadSample } = useFinance();
+  const account = useAccount();
   const navigate = useNavigate();
   const [step, setStep] = useState(0);
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -55,6 +57,11 @@ function Onboarding() {
     horizon: 5,
     risk: "Moderate" as RiskProfile,
   });
+
+  // A new account starts with the name given at sign-up.
+  useEffect(() => {
+    if (ready && !state.onboarded) setF((p) => (p.name ? p : { ...p, name: account.full_name }));
+  }, [ready, state.onboarded, account.full_name]);
 
   // Prefill when a returning user updates their profile.
   useEffect(() => {
@@ -150,7 +157,7 @@ function Onboarding() {
       };
     });
     toast.success("Your financial overview is ready");
-    void navigate({ to: "/" });
+    void navigate({ to: "/dashboard" });
   }
 
   const next = () => {
@@ -372,7 +379,7 @@ function Onboarding() {
               onClick={() => {
                 loadSample();
                 toast.success("Sample project data loaded");
-                void navigate({ to: "/" });
+                void navigate({ to: "/dashboard" });
               }}
             >
               Load the sample project data
@@ -380,7 +387,7 @@ function Onboarding() {
           </p>
           <p className="mt-2 text-center text-sm text-muted-foreground">
             Have a backup file?{" "}
-            <RestoreBackupButton variant="link" label="Restore your saved data" onRestored={() => void navigate({ to: "/" })} />
+            <RestoreBackupButton variant="link" label="Restore your saved data" onRestored={() => void navigate({ to: "/dashboard" })} />
           </p>
         </div>
       </main>

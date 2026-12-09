@@ -64,3 +64,13 @@ describe("password strength", () => {
     expect(passwordStrength("Finora123!").label).toBe("Strong");
   });
 });
+
+describe("sign-in failure messages", () => {
+  it("explains wrong credentials and an unverified email differently", async () => {
+    const { authErrorMessage, isUnverifiedEmail } = await import("@/lib/auth/errors");
+    expect(authErrorMessage({ code: "invalid_credentials" })).toBe("Incorrect email or password.");
+    expect(isUnverifiedEmail({ code: "email_not_confirmed" })).toBe(true);
+    expect(authErrorMessage({ code: "email_not_confirmed" })).toMatch(/verify your email/i);
+    expect(authErrorMessage({ status: 429 })).toMatch(/too many attempts/i);
+  });
+});

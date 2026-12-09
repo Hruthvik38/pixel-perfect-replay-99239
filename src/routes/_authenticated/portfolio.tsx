@@ -12,7 +12,7 @@ import { INVESTMENTS } from "@/lib/finance/investments";
 import type { Holding } from "@/lib/finance/types";
 import { useFinance } from "@/store/finance";
 
-export const Route = createFileRoute("/portfolio")({
+export const Route = createFileRoute("/_authenticated/portfolio")({
   head: () => ({
     meta: [
       { title: "Investment Portfolio – Finora AI" },

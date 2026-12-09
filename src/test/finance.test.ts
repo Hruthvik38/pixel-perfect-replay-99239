@@ -134,3 +134,17 @@ describe("assistant summary", () => {
     expect(assistantRequestSchema.safeParse(huge).success).toBe(false);
   });
 });
+
+describe("saved state recovery", () => {
+  it("fills missing parts with defaults and never trusts a non-object", async () => {
+    const { restoreSavedState } = await import("@/lib/finance/backup");
+    const { EMPTY_STATE } = await import("@/lib/finance/types");
+    expect(restoreSavedState(null)).toEqual(EMPTY_STATE);
+    expect(restoreSavedState([1, 2])).toEqual(EMPTY_STATE);
+    const partial = restoreSavedState({ onboarded: true, profile: { name: "Aarav" } });
+    expect(partial.onboarded).toBe(true);
+    expect(partial.profile.name).toBe("Aarav");
+    expect(partial.profile.horizonYears).toBe(EMPTY_STATE.profile.horizonYears);
+    expect(partial.settings.notify.budget).toBe(true);
+  });
+});

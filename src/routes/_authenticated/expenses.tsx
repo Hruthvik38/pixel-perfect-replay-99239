@@ -23,7 +23,7 @@ import {
 import { CATEGORIES, PAYMENT_METHODS, type Expense, type Income } from "@/lib/finance/types";
 import { useFinance } from "@/store/finance";
 
-export const Route = createFileRoute("/expenses")({
+export const Route = createFileRoute("/_authenticated/expenses")({
   validateSearch: z.object({
     q: z.string().optional(),
     category: z.string().optional(),

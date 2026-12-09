@@ -1,3 +1,4 @@
+import { supabase } from "@/integrations/supabase/client";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { RotateCcw, ShieldCheck, TriangleAlert } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -32,7 +33,7 @@ const TITLE = "Ask Finora – Finora AI";
 const DESCRIPTION =
   "Ask questions about your expenses and budgets and get AI-written explanations of your spending patterns and budget ideas.";
 
-export const Route = createFileRoute("/assistant")({
+export const Route = createFileRoute("/_authenticated/assistant")({
   head: () => ({
     meta: [
       { title: TITLE },
@@ -99,9 +100,13 @@ function AssistantPage() {
             .map((m) => ({ role: m.role, text: messageText(m).slice(0, 12000) })),
         };
         // Only the Stop button or leaving the page cancels this request.
+        const { data: auth } = await supabase.auth.getSession();
         const res = await fetch("/api/assistant", {
           method: "POST",
-          headers: { "content-type": "application/json" },
+          headers: {
+            "content-type": "application/json",
+            authorization: `Bearer ${auth.session?.access_token ?? ""}`,
+          },
           body: JSON.stringify(body),
           signal: controller.signal,
         });

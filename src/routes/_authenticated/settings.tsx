@@ -15,7 +15,7 @@ import { CURRENCIES, RISK_PROFILES, type Currency, type RiskProfile } from "@/li
 import { cn } from "@/lib/utils";
 import { useFinance } from "@/store/finance";
 
-export const Route = createFileRoute("/settings")({
+export const Route = createFileRoute("/_authenticated/settings")({
   head: () => ({
     meta: [
       { title: "Settings – Finora AI" },
@@ -36,9 +36,9 @@ const NOTIFY = [
 ] as const;
 
 function SettingsPage() {
-  const { state, update, money, theme, setTheme, loadSample, reset } = useFinance();
+  const { state, update, money, theme, setTheme, loadSample, reset, browserCopy, importBrowserCopy } = useFinance();
   const navigate = useNavigate();
-  const [confirm, setConfirm] = useState<"reset" | "sample" | null>(null);
+  const [confirm, setConfirm] = useState<"reset" | "sample" | "import" | null>(null);
   const [name, setName] = useState(state.profile.name);
   const [fixed, setFixed] = useState(String(state.profile.fixedExpenses || ""));
   const [variable, setVariable] = useState(String(state.profile.variableExpenses || ""));
@@ -82,7 +82,7 @@ function SettingsPage() {
   const input = "h-10 rounded-xl";
   return (
     <div className="space-y-6">
-      <PageIntro title="Settings" text="Your details and preferences are saved in this browser." />
+      <PageIntro title="Settings" text="Your details and preferences are saved in your account." />
 
       <div className="grid gap-4 lg:grid-cols-2">
         <Panel title="Personal information" description="Used across your dashboard and reports">
@@ -182,7 +182,7 @@ function SettingsPage() {
 
       <Panel
         title="Backup and restore"
-        description="Move your finances to another browser or device, or recover them later"
+        description="Keep a copy of your finances in a file, or bring one back"
       >
         <div className="grid gap-3 md:grid-cols-2">
           <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded-xl border border-border/70 p-3">
@@ -197,11 +197,22 @@ function SettingsPage() {
           <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded-xl border border-border/70 p-3">
             <div className="min-w-0">
               <p className="text-sm font-medium">Restore from a backup file</p>
-              <p className="text-xs text-muted-foreground">Replaces what is saved in this browser with the contents of a backup.</p>
+              <p className="text-xs text-muted-foreground">Replaces what is saved in your account with the contents of a backup.</p>
             </div>
             <RestoreBackupButton label="Restore" />
           </div>
         </div>
+        {browserCopy && (
+          <div className="mt-3 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded-xl border border-purple/30 bg-purple/8 p-3">
+            <div className="min-w-0">
+              <p className="text-sm font-medium">Import the finances saved in this browser</p>
+              <p className="text-xs text-muted-foreground">
+                {browserCopy.expenses.length} expenses and {browserCopy.incomes.length} income sources from before you had an account are still stored here.
+              </p>
+            </div>
+            <Button variant="outline" size="sm" className="rounded-lg" onClick={() => setConfirm("import")}>Import</Button>
+          </div>
+        )}
         <p className="mt-3 text-xs text-muted-foreground">
           The backup file is not encrypted and contains your financial details, so keep it somewhere private.
         </p>
@@ -238,7 +249,7 @@ function SettingsPage() {
             <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded-xl border border-destructive/30 p-3">
               <div className="min-w-0">
                 <p className="text-sm font-medium">Reset all data</p>
-                <p className="text-xs text-muted-foreground">Deletes your profile, transactions, budgets, goals and investments from this browser.</p>
+                <p className="text-xs text-muted-foreground">Deletes your financial profile, transactions, budgets, goals and investments from your account. Your sign-in stays.</p>
               </div>
               <Button variant="destructive" size="sm" className="rounded-lg" onClick={() => setConfirm("reset")}><RotateCcw /> Reset</Button>
             </div>
@@ -259,10 +270,22 @@ function SettingsPage() {
         }}
       />
       <ConfirmDialog
+        open={confirm === "import"}
+        onOpenChange={(o) => !o && setConfirm(null)}
+        title="Replace your account's finances with this browser's copy?"
+        text="Everything saved in your account now will be replaced by the finances stored in this browser, which are then removed from the browser."
+        confirmLabel="Import"
+        onConfirm={() => {
+          importBrowserCopy();
+          setConfirm(null);
+          toast.success("Your finances are now saved in your account");
+        }}
+      />
+      <ConfirmDialog
         open={confirm === "reset"}
         onOpenChange={(o) => !o && setConfirm(null)}
         title="Reset all data?"
-        text="This permanently deletes everything saved in this browser and takes you back to the welcome steps."
+        text="This permanently deletes the finances saved in your account and takes you back to the welcome steps. You stay signed in."
         confirmLabel="Reset everything"
         onConfirm={() => {
           reset();

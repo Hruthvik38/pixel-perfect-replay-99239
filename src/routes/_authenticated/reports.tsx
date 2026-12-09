@@ -11,7 +11,7 @@ import { activeRisk, modelMix, monthLabel, projection, toISO } from "@/lib/finan
 import { buildReportSheets, PERIOD_LABEL, reportData, type Period } from "@/lib/finance/report";
 import { useFinance } from "@/store/finance";
 
-export const Route = createFileRoute("/reports")({
+export const Route = createFileRoute("/_authenticated/reports")({
   head: () => ({
     meta: [
       { title: "Financial Reports – Finora AI" },

@@ -15,7 +15,7 @@ import { CATEGORIES, type Budget, type Goal } from "@/lib/finance/types";
 import { cn } from "@/lib/utils";
 import { useFinance } from "@/store/finance";
 
-export const Route = createFileRoute("/budget")({
+export const Route = createFileRoute("/_authenticated/budget")({
   head: () => ({
     meta: [
       { title: "Budget Planner – Finora AI" },

@@ -1,3 +1,4 @@
+import { useQueryClient } from "@tanstack/react-query";
 import { Link, useLocation, useNavigate } from "@tanstack/react-router";
 import { motion } from "framer-motion";
 import {
@@ -6,6 +7,7 @@ import {
   FileBarChart,
   LayoutDashboard,
   LineChart,
+  LogOut,
   MessagesSquare,
   Moon,
   PiggyBank,
@@ -47,13 +49,16 @@ import {
   useSidebar,
 } from "@/components/ui/sidebar";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useAccount } from "@/hooks/use-account";
+import { initialsOf } from "@/lib/auth/errors";
+import { signOutEverywhere } from "@/lib/auth/session";
 import { budgetAlerts } from "@/lib/finance/calc";
 import { cn } from "@/lib/utils";
 import { useFinance } from "@/store/finance";
 import { Disclaimer, Logo, Pill } from "./ui";
 
 export const NAV = [
-  { to: "/", label: "Overview", icon: LayoutDashboard },
+  { to: "/dashboard", label: "Overview", icon: LayoutDashboard },
   { to: "/expenses", label: "Expense Tracker", icon: Receipt },
   { to: "/budget", label: "Budget Planner", icon: PiggyBank },
   { to: "/assistant", label: "Ask Finora", icon: MessagesSquare },
@@ -220,16 +225,20 @@ function Notifications() {
 }
 
 function TopBar({ title }: { title: string }) {
-  const { state, now, ready, theme, setTheme, loadSample } = useFinance();
+  const { now, ready, theme, setTheme, loadSample, flush } = useFinance();
+  const account = useAccount();
+  const queryClient = useQueryClient();
   const navigate = useNavigate();
-  const name = state.profile.name || "there";
-  const initials =
-    state.profile.name
-      .split(" ")
-      .map((p) => p[0] ?? "")
-      .join("")
-      .slice(0, 2)
-      .toUpperCase() || "F";
+  const name = account.full_name;
+  const initials = initialsOf(name);
+
+  async function logOut() {
+    // Save first: once signed out, nothing more can be written to the account.
+    await flush();
+    await signOutEverywhere(queryClient);
+    toast.success("You have been signed out");
+    void navigate({ to: "/auth", replace: true });
+  }
   const date = ready
     ? now.toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short", year: "numeric" })
     : "";
@@ -267,10 +276,24 @@ function TopBar({ title }: { title: string }) {
             {initials}
           </button>
         </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" className="w-52 rounded-xl">
-          <DropdownMenuLabel className="truncate">{state.profile.name || "Your account"}</DropdownMenuLabel>
+        <DropdownMenuContent align="end" className="w-64 rounded-xl">
+          <DropdownMenuLabel className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-3 font-normal">
+            <span className="grid size-10 place-items-center rounded-full bg-gradient-navy text-sm font-semibold text-navy-foreground">
+              {initials}
+            </span>
+            <span className="min-w-0">
+              <span className="block truncate text-sm font-semibold">{name}</span>
+              <span className="block truncate text-xs text-muted-foreground">@{account.username}</span>
+              <span className="block truncate text-xs text-muted-foreground">{account.email}</span>
+            </span>
+          </DropdownMenuLabel>
           <DropdownMenuSeparator />
-          <DropdownMenuItem onSelect={() => void navigate({ to: "/settings" })}>Settings</DropdownMenuItem>
+          <DropdownMenuItem onSelect={() => void navigate({ to: "/account" })}>My Profile</DropdownMenuItem>
+          <DropdownMenuItem onSelect={() => void navigate({ to: "/settings" })}>Account Settings</DropdownMenuItem>
+          <DropdownMenuItem onSelect={() => void navigate({ to: "/account", hash: "security" })}>
+            Security Settings
+          </DropdownMenuItem>
+          <DropdownMenuSeparator />
           <DropdownMenuItem onSelect={() => void navigate({ to: "/onboarding" })}>
             Update financial profile
           </DropdownMenuItem>
@@ -281,6 +304,10 @@ function TopBar({ title }: { title: string }) {
             }}
           >
             Load sample data
+          </DropdownMenuItem>
+          <DropdownMenuSeparator />
+          <DropdownMenuItem onSelect={() => void logOut()}>
+            <LogOut /> Logout
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
@@ -317,12 +344,13 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   if (pathname === "/onboarding") return <>{children}</>;
 
-  const title = NAV.find((n) => n.to === pathname)?.label ?? "Finora AI";
+  const title =
+    NAV.find((n) => n.to === pathname)?.label ?? (pathname === "/account" ? "My Profile" : "Finora AI");
   return (
     <SidebarProvider>
       <Sidebar collapsible="icon" className="print:hidden">
         <SidebarHeader className="px-3 py-4">
-          <Link to="/" className="flex items-center gap-3 overflow-hidden">
+          <Link to="/dashboard" className="flex items-center gap-3 overflow-hidden">
             <Logo />
             <span className="min-w-0 group-data-[collapsible=icon]:hidden">
               <span className="block truncate text-base font-semibold text-sidebar-accent-foreground">

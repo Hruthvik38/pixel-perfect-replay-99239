@@ -1,10 +1,11 @@
-// Backup file format for moving or recovering browser-saved data.
+// Backup file format and saved-state recovery for a person's finances.
 import { z } from "zod";
 import {
   CATEGORIES,
   CURRENCIES,
   PAYMENT_METHODS,
   RISK_PROFILES,
+  EMPTY_STATE,
   type Budget,
   type FinanceState,
 } from "./types";
@@ -118,5 +119,23 @@ export function parseBackup(raw: string): BackupResult {
     ok: true,
     exportedAt: file.data.exportedAt,
     state: { ...d, budget: { ...d.budget, limits } },
+  };
+}
+
+/** Rebuilds a saved state from storage, filling anything missing with the defaults. */
+export function restoreSavedState(raw: unknown): FinanceState {
+  if (typeof raw !== "object" || raw === null || Array.isArray(raw)) return EMPTY_STATE;
+  const p = raw as Partial<FinanceState>;
+  return {
+    ...EMPTY_STATE,
+    ...p,
+    profile: { ...EMPTY_STATE.profile, ...p.profile },
+    budget: { ...EMPTY_STATE.budget, ...p.budget },
+    calc: { ...EMPTY_STATE.calc, ...p.calc },
+    settings: {
+      ...EMPTY_STATE.settings,
+      ...p.settings,
+      notify: { ...EMPTY_STATE.settings.notify, ...p.settings?.notify },
+    },
   };
 }

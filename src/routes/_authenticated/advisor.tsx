@@ -14,7 +14,7 @@ import type { RiskProfile } from "@/lib/finance/types";
 import { cn } from "@/lib/utils";
 import { useFinance } from "@/store/finance";
 
-export const Route = createFileRoute("/advisor")({
+export const Route = createFileRoute("/_authenticated/advisor")({
   head: () => ({
     meta: [
       { title: "AI Investment Advisor – Finora AI" },

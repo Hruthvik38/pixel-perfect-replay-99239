@@ -98,7 +98,7 @@ export function RestoreBackupButton({
         title="Replace your current data with this backup?"
         text={
           pending
-            ? `The backup${whenText} holds ${pending.state.expenses.length} expenses, ${pending.state.incomes.length} income sources, ${pending.state.goals.length} goals and ${pending.state.holdings.length} investments. Everything saved in this browser now will be replaced.`
+            ? `The backup${whenText} holds ${pending.state.expenses.length} expenses, ${pending.state.incomes.length} income sources, ${pending.state.goals.length} goals and ${pending.state.holdings.length} investments. Everything saved in your account now will be replaced.`
             : ""
         }
         confirmLabel="Restore backup"

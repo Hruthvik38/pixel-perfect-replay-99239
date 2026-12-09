@@ -11,9 +11,8 @@ import {
 import { useEffect, type ReactNode } from "react";
 
 import { MotionConfig } from "framer-motion";
-import { AppShell } from "@/components/finora/AppShell";
 import { Toaster } from "@/components/ui/sonner";
-import { FinanceProvider } from "@/store/finance";
+import { supabase } from "@/integrations/supabase/client";
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 
@@ -118,11 +117,11 @@ function RootShell({ children }: { children: ReactNode }) {
     <html lang="en" suppressHydrationWarning>
       <head>
         <HeadContent />
-        {/* Applies the saved theme before first paint to avoid a light flash. */}
+        {/* Applies the saved theme before first paint, and notes a password-recovery link before the sign-in client consumes it. */}
         <script
           dangerouslySetInnerHTML={{
             __html:
-              "try{if(localStorage.getItem('finora-theme')==='dark')document.documentElement.classList.add('dark')}catch(e){}",
+              "try{if(localStorage.getItem('finora-theme')==='dark')document.documentElement.classList.add('dark');if(location.hash.indexOf('type=recovery')>-1)sessionStorage.setItem('finora-recovery','1')}catch(e){}",
           }}
         />
       </head>
@@ -136,17 +135,24 @@ function RootShell({ children }: { children: ReactNode }) {
 
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
+  const router = useRouter();
+
+  // The only auth listener: re-runs the route guards when the signed-in person changes.
+  useEffect(() => {
+    const { data } = supabase.auth.onAuthStateChange((event) => {
+      if (event !== "SIGNED_IN" && event !== "SIGNED_OUT" && event !== "USER_UPDATED") return;
+      void router.invalidate();
+      if (event !== "SIGNED_OUT") void queryClient.invalidateQueries();
+    });
+    return () => data.subscription.unsubscribe();
+  }, [router, queryClient]);
 
   return (
     <QueryClientProvider client={queryClient}>
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
       <MotionConfig reducedMotion="user">
-        <FinanceProvider>
-          <AppShell>
-            <Outlet />
-          </AppShell>
-          <Toaster richColors position="top-right" />
-        </FinanceProvider>
+        <Outlet />
+        <Toaster richColors position="top-right" />
       </MotionConfig>
     </QueryClientProvider>
   );
