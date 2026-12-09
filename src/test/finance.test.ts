@@ -1,0 +1,91 @@
+import { describe, expect, it } from "vitest";
+import {
+  budgetAlerts,
+  lumpSumFutureValue,
+  monthKey,
+  monthSummary,
+  projection,
+  savingsRate,
+  sipFutureValue,
+  suggestAllocation,
+  suggestedCut,
+} from "@/lib/finance/calc";
+import { assessRisk } from "@/lib/finance/risk";
+import { buildSample } from "@/lib/finance/sample";
+
+const now = new Date(2026, 11, 9);
+const fmt = (n: number) => `₹${n}`;
+
+describe("budget rules", () => {
+  it("savings rate is available balance over income", () => {
+    expect(savingsRate(50000, 25000)).toBe(50);
+    expect(savingsRate(0, 100)).toBe(0);
+  });
+
+  it("suggests ₹5,000 / ₹17,000 / ₹3,000 for ₹25,000 available", () => {
+    expect(suggestAllocation(25000)).toEqual({ emergency: 5000, investing: 17000, goals: 3000 });
+    expect(suggestAllocation(-10)).toEqual({ emergency: 0, investing: 0, goals: 0 });
+  });
+
+  it("sample month shows ₹50,000 income, ₹25,000 expenses, ₹25,000 saved", () => {
+    const s = buildSample(now);
+    const m = monthSummary(s, monthKey(now), monthKey(now));
+    expect([m.income, m.expenses, m.savings, m.rate]).toEqual([50000, 25000, 25000, 50]);
+  });
+
+  it("uses the onboarding estimate when a month has no transactions", () => {
+    const s = { ...buildSample(now), expenses: [] };
+    const m = monthSummary(s, monthKey(now), monthKey(now));
+    expect(m.estimated).toBe(true);
+    expect(m.expenses).toBe(25000);
+  });
+
+  it("flags exceeded and near-limit budgets and a reached savings goal", () => {
+    const ids = budgetAlerts(buildSample(now), now, fmt).map((a) => a.id);
+    expect(ids).toContain("over-Entertainment");
+    expect(ids).toContain("near-Food");
+    expect(ids).toContain("savings-goal");
+  });
+
+  it("suggests cutting ₹1,000 from ₹3,500 of entertainment", () => {
+    expect(suggestedCut(3500)).toBe(1000);
+    expect(suggestedCut(600)).toBe(0);
+  });
+});
+
+describe("investment growth", () => {
+  it("SIP uses end-of-month contributions with monthly compounding", () => {
+    expect(sipFutureValue(5000, 12, 10)).toBeCloseTo(1150193.45, 0);
+    expect(sipFutureValue(5000, 0, 10)).toBe(600000);
+  });
+
+  it("lump sum compounds yearly", () => {
+    expect(lumpSumFutureValue(10000, 12, 10)).toBeCloseTo(31058.48, 1);
+  });
+
+  it("adds both for ₹10,000 + ₹5,000 a month at 12% over 10 years", () => {
+    const p = projection({ initial: 10000, monthly: 5000, rate: 12, years: 10 });
+    expect(p.invested).toBe(610000);
+    expect(Math.round(p.value)).toBe(1181252);
+    expect(Math.round(p.gains)).toBe(571252);
+    expect(p.yearly).toHaveLength(11);
+  });
+});
+
+describe("risk assessment", () => {
+  it("rates high answers as Aggressive", () => {
+    expect(assessRisk([3, 3, 3, 3, 3, 3, 3], 0.5).profile).toBe("Aggressive");
+  });
+  it("rates low answers as Conservative", () => {
+    expect(assessRisk([0, 1, 0, 0, 0, 1, 0], 0.5).profile).toBe("Conservative");
+  });
+  it("never rates above Moderate without an emergency fund", () => {
+    expect(assessRisk([3, 3, 3, 3, 3, 0, 3], 0.5).profile).toBe("Moderate");
+  });
+  it("never rates above Moderate when expenses use over 80% of income", () => {
+    expect(assessRisk([3, 3, 3, 3, 3, 3, 3], 0.9).profile).toBe("Moderate");
+  });
+  it("rates a horizon under a year as Conservative", () => {
+    expect(assessRisk([3, 0, 3, 3, 3, 3, 3], 0.5).profile).toBe("Conservative");
+  });
+});

@@ -28,3 +28,13 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Project rules (Finora AI)
+
+- Built on TanStack Start with TanStack Router (file routes in `src/routes`), not React Router: the platform stack is fixed.
+- All financial maths lives in pure functions under `src/lib/finance/` (no browser APIs) and is covered by `src/test/finance.test.ts`: a future FastAPI backend can mirror them, and pages must not re-implement formulas.
+- `src/store/finance.tsx` is the only place that reads or writes browser storage: swapping its load/save for API calls is the backend integration point. Read storage in effects only (SSR).
+- Report sheets are built as plain rows in `src/lib/finance/report.ts`; the Reports page only converts them to Excel, so a server (e.g. OpenPyXL) can reuse the same shape.
+- The app shell (sidebar, top bar) wraps `<Outlet />` in `__root.tsx` and steps aside for `/onboarding`; do not add a second layout route.
+- Shared presentational pieces (Panel, StatCard, Meter, Pill, charts, dialogs) live in `src/components/finora/`; colours come from tokens in `src/styles.css` only.
+- Insights, alerts and investment suggestions are rule-based: label them as such and never present them as AI-generated or as advice.
