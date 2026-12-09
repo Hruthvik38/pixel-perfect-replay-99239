@@ -2,6 +2,7 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { Database, Moon, RotateCcw, Sun } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
+import { ExportBackupButton, RestoreBackupButton } from "@/components/finora/BackupRestore";
 import { ConfirmDialog } from "@/components/finora/dialogs";
 import { Field, PageIntro, Panel, Pill } from "@/components/finora/ui";
 import { Button } from "@/components/ui/button";
@@ -178,6 +179,33 @@ function SettingsPage() {
           </div>
         </Panel>
       </div>
+
+      <Panel
+        title="Backup and restore"
+        description="Move your finances to another browser or device, or recover them later"
+      >
+        <div className="grid gap-3 md:grid-cols-2">
+          <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded-xl border border-border/70 p-3">
+            <div className="min-w-0">
+              <p className="text-sm font-medium">Export a backup file</p>
+              <p className="text-xs text-muted-foreground">
+                Saves your profile, income, {state.expenses.length} expenses, budgets, goals, portfolio and preferences in one file.
+              </p>
+            </div>
+            <ExportBackupButton />
+          </div>
+          <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded-xl border border-border/70 p-3">
+            <div className="min-w-0">
+              <p className="text-sm font-medium">Restore from a backup file</p>
+              <p className="text-xs text-muted-foreground">Replaces what is saved in this browser with the contents of a backup.</p>
+            </div>
+            <RestoreBackupButton label="Restore" />
+          </div>
+        </div>
+        <p className="mt-3 text-xs text-muted-foreground">
+          The backup file is not encrypted and contains your financial details, so keep it somewhere private.
+        </p>
+      </Panel>
 
       <div className="grid gap-4 lg:grid-cols-2">
         <Panel title="Notification preferences" description="Choose which alerts appear in the bell and the Budget Planner">

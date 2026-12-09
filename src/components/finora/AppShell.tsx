@@ -364,7 +364,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               {state.isSample && (
                 <div className="mb-6 flex flex-wrap items-center gap-3 rounded-2xl border border-purple/25 bg-purple/8 px-4 py-3 text-sm print:hidden">
                   <Pill tone="purple">Illustrative data</Pill>
-                  <span className="min-w-0 flex-1 text-muted-foreground">
+                  <span className="min-w-0 flex-1 basis-full text-muted-foreground sm:basis-0">
                     These figures are sample project data, not yours. Edit anything, or start fresh with
                     your own numbers.
                   </span>

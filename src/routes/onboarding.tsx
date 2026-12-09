@@ -3,6 +3,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { ArrowLeft, ArrowRight, Check } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
+import { RestoreBackupButton } from "@/components/finora/BackupRestore";
 import { Field, Logo } from "@/components/finora/ui";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -376,6 +377,10 @@ function Onboarding() {
             >
               Load the sample project data
             </button>
+          </p>
+          <p className="mt-2 text-center text-sm text-muted-foreground">
+            Have a backup file?{" "}
+            <RestoreBackupButton variant="link" label="Restore your saved data" onRestored={() => void navigate({ to: "/" })} />
           </p>
         </div>
       </main>

@@ -89,3 +89,24 @@ describe("risk assessment", () => {
     expect(assessRisk([3, 0, 3, 3, 3, 3, 3], 0.5).profile).toBe("Conservative");
   });
 });
+
+describe("backup and restore", () => {
+  it("restores exactly what was exported", async () => {
+    const { buildBackup, parseBackup } = await import("@/lib/finance/backup");
+    const s = buildSample(now);
+    const r = parseBackup(buildBackup(s, now));
+    expect(r.ok && r.state).toEqual(s);
+  });
+
+  it("rejects other files and damaged backups without returning data", async () => {
+    const { buildBackup, parseBackup } = await import("@/lib/finance/backup");
+    expect(parseBackup("not json").ok).toBe(false);
+    expect(parseBackup(JSON.stringify({ hello: "world" })).ok).toBe(false);
+    const file = JSON.parse(buildBackup(buildSample(now), now));
+    file.data.expenses[0].amount = "lots";
+    expect(parseBackup(JSON.stringify(file)).ok).toBe(false);
+    file.data.expenses[0].amount = 100;
+    file.version = 99;
+    expect(parseBackup(JSON.stringify(file)).ok).toBe(false);
+  });
+});

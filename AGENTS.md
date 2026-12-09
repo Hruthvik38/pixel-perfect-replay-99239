@@ -38,3 +38,4 @@ use the editor.
 - The app shell (sidebar, top bar) wraps `<Outlet />` in `__root.tsx` and steps aside for `/onboarding`; do not add a second layout route.
 - Shared presentational pieces (Panel, StatCard, Meter, Pill, charts, dialogs) live in `src/components/finora/`; colours come from tokens in `src/styles.css` only.
 - Insights, alerts and investment suggestions are rule-based: label them as such and never present them as AI-generated or as advice.
+- Backup files are built and validated in `src/lib/finance/backup.ts` (zod schema of the whole saved state): when a field is added to the saved state, add it there and bump `BACKUP_VERSION` if old files can no longer load.

@@ -6,6 +6,7 @@ import { Donut, IncomeExpenseBar } from "@/components/finora/charts";
 import { Disclaimer, Logo, Meter, PageIntro, Panel, Pill, StatCard } from "@/components/finora/ui";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { downloadBlob } from "@/lib/download";
 import { activeRisk, modelMix, monthLabel, projection, toISO } from "@/lib/finance/calc";
 import { buildReportSheets, PERIOD_LABEL, reportData, type Period } from "@/lib/finance/report";
 import { useFinance } from "@/store/finance";
@@ -25,17 +26,6 @@ export const Route = createFileRoute("/reports")({
 });
 
 type Xlsx = typeof import("xlsx");
-
-function downloadBlob(blob: Blob, filename: string) {
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = filename;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 30_000);
-}
 
 function Reports() {
   const { state, now, money } = useFinance();
