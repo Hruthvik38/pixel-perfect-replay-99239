@@ -42,3 +42,4 @@ use the editor.
 - The assistant conversation is saved by `src/store/finance.tsx` under its own key, outside `FinanceState` and backups: chat text is not financial data and must not block restoring a backup.
 - `src/components/ai-elements/` are installed AI Elements sources: compose the chat from them rather than hand-building transcript or composer pieces.
 - Backup files are built and validated in `src/lib/finance/backup.ts` (zod schema of the whole saved state): when a field is added to the saved state, add it there and bump `BACKUP_VERSION` if old files can no longer load.
+- Sign-up, sign-in and password rules are zod schemas in `src/lib/auth/validation.ts` (tested in `src/test/auth-validation.test.ts`): forms and any server check import them rather than restating the rules.

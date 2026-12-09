@@ -1,0 +1,66 @@
+import { describe, expect, it } from "vitest";
+import {
+  newPasswordSchema,
+  passwordSchema,
+  passwordStrength,
+  signUpSchema,
+  usernameSchema,
+} from "@/lib/auth/validation";
+
+const valid = {
+  fullName: "Aarav Sharma",
+  username: "Aarav_01",
+  email: "aarav@example.com",
+  password: "Finora123",
+  confirmPassword: "Finora123",
+};
+
+describe("password rule", () => {
+  it("needs 8 characters with uppercase, lowercase and a number", () => {
+    expect(passwordSchema.safeParse("Finora123").success).toBe(true);
+    expect(passwordSchema.safeParse("Fin0ra1").success).toBe(false);
+    expect(passwordSchema.safeParse("finora123").success).toBe(false);
+    expect(passwordSchema.safeParse("FINORA123").success).toBe(false);
+    expect(passwordSchema.safeParse("FinoraAbc").success).toBe(false);
+  });
+
+  it("requires the confirmation to match", () => {
+    expect(
+      newPasswordSchema.safeParse({ password: "Finora123", confirmPassword: "Finora124" }).success,
+    ).toBe(false);
+    expect(
+      newPasswordSchema.safeParse({ password: "Finora123", confirmPassword: "Finora123" }).success,
+    ).toBe(true);
+  });
+});
+
+describe("username rule", () => {
+  it("lowercases and accepts letters, numbers and underscores", () => {
+    expect(usernameSchema.parse("  Aarav_01 ")).toBe("aarav_01");
+  });
+  it("rejects short names and other characters", () => {
+    expect(usernameSchema.safeParse("ab").success).toBe(false);
+    expect(usernameSchema.safeParse("aarav sharma").success).toBe(false);
+    expect(usernameSchema.safeParse("aarav@home").success).toBe(false);
+  });
+});
+
+describe("sign-up form", () => {
+  it("accepts a complete form and normalises the username", () => {
+    const r = signUpSchema.safeParse(valid);
+    expect(r.success && r.data.username).toBe("aarav_01");
+  });
+  it("rejects a bad email and a mismatched confirmation", () => {
+    expect(signUpSchema.safeParse({ ...valid, email: "aarav@" }).success).toBe(false);
+    expect(signUpSchema.safeParse({ ...valid, confirmPassword: "Finora12" }).success).toBe(false);
+  });
+});
+
+describe("password strength", () => {
+  it("rises from weak to strong", () => {
+    expect(passwordStrength("").score).toBe(0);
+    expect(passwordStrength("abc").score).toBeLessThanOrEqual(1);
+    expect(passwordStrength("Finora123").score).toBe(3);
+    expect(passwordStrength("Finora123!").label).toBe("Strong");
+  });
+});
