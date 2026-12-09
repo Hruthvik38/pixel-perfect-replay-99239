@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { formatMoney } from "@/lib/finance/format";
+import type { ChatMessage } from "@/lib/finance/assistant";
 import { buildSample } from "@/lib/finance/sample";
 import { EMPTY_STATE, type FinanceState } from "@/lib/finance/types";
 
@@ -7,6 +8,24 @@ import { EMPTY_STATE, type FinanceState } from "@/lib/finance/types";
 // data to a backend without touching the pages.
 const KEY = "finora-state-v1";
 const THEME_KEY = "finora-theme";
+const CHAT_KEY = "finora-assistant-v1";
+const MAX_SAVED_MESSAGES = 60;
+
+function loadChat(): ChatMessage[] {
+  try {
+    const p: unknown = JSON.parse(localStorage.getItem(CHAT_KEY) ?? "[]");
+    if (!Array.isArray(p)) return [];
+    return (p as ChatMessage[]).filter(
+      (m) =>
+        typeof m?.id === "string" &&
+        (m.role === "user" || m.role === "assistant") &&
+        Array.isArray(m.parts) &&
+        m.parts.every((x) => x?.type === "text" && typeof x.text === "string"),
+    );
+  } catch {
+    return [];
+  }
+}
 
 function load(): FinanceState {
   try {
@@ -43,6 +62,9 @@ interface Store {
   theme: Theme;
   setTheme: (t: Theme) => void;
   money: (n: number) => string;
+  /** The single Ask Finora conversation, kept in this browser. */
+  chat: ChatMessage[];
+  setChat: (fn: (c: ChatMessage[]) => ChatMessage[]) => void;
 }
 
 const Ctx = createContext<Store | null>(null);
@@ -53,9 +75,11 @@ export function FinanceProvider({ children }: { children: ReactNode }) {
   const [ready, setReady] = useState(false);
   const [now, setNow] = useState<Date>(EPOCH);
   const [theme, setThemeState] = useState<Theme>("light");
+  const [chat, setChatState] = useState<ChatMessage[]>([]);
 
   useEffect(() => {
     setState(load());
+    setChatState(loadChat());
     setNow(new Date());
     setThemeState(localStorage.getItem(THEME_KEY) === "dark" ? "dark" : "light");
     setReady(true);
@@ -64,6 +88,12 @@ export function FinanceProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (ready) localStorage.setItem(KEY, JSON.stringify(state));
   }, [state, ready]);
+
+  useEffect(() => {
+    if (ready) localStorage.setItem(CHAT_KEY, JSON.stringify(chat.slice(-MAX_SAVED_MESSAGES)));
+  }, [chat, ready]);
+
+  const setChat = useCallback((fn: (c: ChatMessage[]) => ChatMessage[]) => setChatState(fn), []);
 
   const setTheme = useCallback((t: Theme) => {
     setThemeState(t);
@@ -78,12 +108,17 @@ export function FinanceProvider({ children }: { children: ReactNode }) {
       now,
       update: (fn) => setState((s) => fn(s)),
       loadSample: () => setState((s) => ({ ...buildSample(new Date()), settings: s.settings })),
-      reset: () => setState(EMPTY_STATE),
+      reset: () => {
+        setState(EMPTY_STATE);
+        setChatState([]);
+      },
       theme,
       setTheme,
       money: (n) => formatMoney(n, state.settings.currency),
+      chat,
+      setChat,
     }),
-    [state, ready, now, theme, setTheme],
+    [state, ready, now, theme, setTheme, chat, setChat],
   );
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;

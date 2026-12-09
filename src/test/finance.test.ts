@@ -10,6 +10,7 @@ import {
   suggestAllocation,
   suggestedCut,
 } from "@/lib/finance/calc";
+import { assistantRequestSchema, buildAssistantContext, contextToText } from "@/lib/finance/assistant";
 import { assessRisk } from "@/lib/finance/risk";
 import { buildSample } from "@/lib/finance/sample";
 
@@ -108,5 +109,28 @@ describe("backup and restore", () => {
     file.data.expenses[0].amount = 100;
     file.version = 99;
     expect(parseBackup(JSON.stringify(file)).ok).toBe(false);
+  });
+});
+
+describe("assistant summary", () => {
+  const sample = buildSample(now);
+  const ctx = buildAssistantContext(sample, now);
+
+  it("carries the month totals and each category's spending against its limit", () => {
+    const key = monthKey(now);
+    const m = monthSummary(sample, key, key);
+    expect(ctx).toMatchObject({ income: m.income, expenses: m.expenses, available: m.income - m.expenses });
+    const spent = ctx.categories.reduce((a, c) => a + c.spent, 0);
+    expect(spent).toBe(m.expenses);
+    for (const c of ctx.categories) expect(c.limit).toBe(sample.budget.limits[c.category] ?? 0);
+    expect(contextToText(ctx)).toContain("illustrative sample data");
+  });
+
+  it("is accepted by the request check, which refuses an empty or oversized question", () => {
+    const ok = { context: ctx, messages: [{ role: "user", text: "Where did my money go?" }] };
+    expect(assistantRequestSchema.safeParse(ok).success).toBe(true);
+    expect(assistantRequestSchema.safeParse({ context: ctx, messages: [] }).success).toBe(false);
+    const huge = { context: ctx, messages: [{ role: "user", text: "x".repeat(12001) }] };
+    expect(assistantRequestSchema.safeParse(huge).success).toBe(false);
   });
 });

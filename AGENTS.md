@@ -38,4 +38,7 @@ use the editor.
 - The app shell (sidebar, top bar) wraps `<Outlet />` in `__root.tsx` and steps aside for `/onboarding`; do not add a second layout route.
 - Shared presentational pieces (Panel, StatCard, Meter, Pill, charts, dialogs) live in `src/components/finora/`; colours come from tokens in `src/styles.css` only.
 - Insights, alerts and investment suggestions are rule-based: label them as such and never present them as AI-generated or as advice.
+- The Ask Finora page (`src/routes/assistant.tsx`) is the only AI-generated content: it posts a summary built by `src/lib/finance/assistant.ts` to `src/routes/api/assistant.ts`, which streams the model's answer via `src/lib/assistant.server.ts` (`@lovable.dev/ai-gateway`, newline-delimited JSON frames). Keep model calls server-side, label answers AI-generated, and add any new figure the model should see to that summary and its zod schema, not to the prompt by hand.
+- The assistant conversation is saved by `src/store/finance.tsx` under its own key, outside `FinanceState` and backups: chat text is not financial data and must not block restoring a backup.
+- `src/components/ai-elements/` are installed AI Elements sources: compose the chat from them rather than hand-building transcript or composer pieces.
 - Backup files are built and validated in `src/lib/finance/backup.ts` (zod schema of the whole saved state): when a field is added to the saved state, add it there and bump `BACKUP_VERSION` if old files can no longer load.
