@@ -142,18 +142,44 @@ function CheckEmail({ email, onBack }: { email: string; onBack: () => void }) {
         <MailCheck className="size-9" />
       </motion.div>
       <div className="space-y-2">
-        <h1 className="text-2xl font-semibold tracking-tight">Verify your email</h1>
+        <h1 className="text-2xl font-semibold tracking-tight">Check your inbox</h1>
         <p className="text-sm leading-relaxed text-muted-foreground">
-          Your account is created. We sent a verification link to{" "}
-          <span className="font-medium break-all text-foreground">{email}</span>. Open it to unlock
-          your dashboard.
+          One more step before you can use Finora AI: confirm your email address. A confirmation
+          email has been requested for:
+        </p>
+        <p className="rounded-xl bg-primary/8 px-3 py-2.5 text-sm font-medium break-all text-foreground">
+          {email}
         </p>
       </div>
-      <ol className="space-y-2 rounded-2xl bg-muted/60 p-4 text-left text-sm text-muted-foreground">
-        <li>1. Open the email from Finora AI (check spam too).</li>
-        <li>2. Click the verification link.</li>
-        <li>3. Sign in and set up your finances.</li>
-      </ol>
+      <section className="space-y-3 rounded-2xl bg-muted/60 p-4 text-left">
+        <h2 className="text-sm font-semibold">How to confirm your email</h2>
+        <ol className="list-decimal space-y-2 pl-5 text-sm leading-relaxed text-muted-foreground">
+          <li>Open your inbox and look for the account confirmation email for Finora AI.</li>
+          <li>Click the confirmation link in that email to return to this app.</li>
+          <li>Once confirmed, sign in with your email and password if prompted.</li>
+        </ol>
+        <p className="text-xs leading-relaxed text-muted-foreground">
+          Your dashboard stays locked until your email is confirmed.
+        </p>
+      </section>
+      <section className="space-y-3 text-left">
+        <h2 className="text-sm font-semibold">No email yet?</h2>
+        <ul className="list-disc space-y-2 pl-5 text-sm leading-relaxed text-muted-foreground">
+          <li>Allow a few minutes, then check Spam, Junk and Promotions.</li>
+          <li>
+            Check that the email address above is correct. If not, go back to sign up with the
+            correct address.
+          </li>
+          <li>
+            Still missing, or the link expired or was already used? Request another email below and
+            open the newest link.
+          </li>
+        </ul>
+        <p className="rounded-xl border border-warning/30 bg-warning/8 px-3 py-2.5 text-xs leading-relaxed text-muted-foreground">
+          Email sending limits can delay another request. If you see a limit message, wait before
+          trying again instead of repeatedly resending.
+        </p>
+      </section>
       <div className="space-y-3">
         <ResendLink email={email} />
         <Button
