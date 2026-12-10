@@ -82,7 +82,7 @@ export function Donut({
               style={{ background: CHART_COLORS[i % CHART_COLORS.length] }}
             />
             <span className="truncate text-muted-foreground">{d.name}</span>
-            <span className="flex flex-wrap justify-end gap-x-1.5 tabular-nums">
+            <span className="flex flex-wrap justify-end gap-x-1.5 pr-2 tabular-nums">
               {money(d.value)}
               <span className="text-xs text-muted-foreground">
                 {total > 0 ? Math.round((d.value / total) * 100) : 0}%
