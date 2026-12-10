@@ -38,7 +38,8 @@ export const fullNameSchema = z
   .string()
   .trim()
   .min(2, "Enter your full name")
-  .max(100, "Name must be under 100 characters");
+  .max(100, "Name must be under 100 characters")
+  .regex(/^[\p{L}][\p{L}\p{M} ]*$/u, "Use only letters and spaces in your full name");
 
 const matching = <T extends { password: string; confirmPassword: string }>(v: T) =>
   v.password === v.confirmPassword;

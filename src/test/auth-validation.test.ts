@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  fullNameSchema,
   newPasswordSchema,
   passwordSchema,
   passwordStrength,
@@ -32,6 +33,22 @@ describe("password rule", () => {
       newPasswordSchema.safeParse({ password: "Finora123", confirmPassword: "Finora123" }).success,
     ).toBe(true);
   });
+});
+
+describe("full name rule", () => {
+  it("accepts letters and spaces and trims surrounding spaces", () => {
+    expect(fullNameSchema.parse("  Hruthvik Kumar  ")).toBe("Hruthvik Kumar");
+    expect(fullNameSchema.safeParse("José Silva").success).toBe(true);
+    expect(fullNameSchema.safeParse("ಹೃತ್ವಿಕ್").success).toBe(true);
+  });
+
+  it.each(["12345", "Hruthvik123", "Hruthvik@", "Anne-Marie", "O'Neil", "Name_", "Name🙂"])(
+    "rejects numbers or special characters in %s, including at sign-up",
+    (fullName) => {
+      expect(fullNameSchema.safeParse(fullName).success).toBe(false);
+      expect(signUpSchema.safeParse({ ...valid, fullName }).success).toBe(false);
+    },
+  );
 });
 
 describe("username rule", () => {
