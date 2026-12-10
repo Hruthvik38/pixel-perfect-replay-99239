@@ -47,8 +47,8 @@ export function Donut({
   const { money } = useFinance();
   const total = data.reduce((a, b) => a + b.value, 0);
   return (
-    <div className="grid items-center gap-5 sm:grid-cols-[minmax(0,180px)_minmax(0,1fr)] lg:grid-cols-1 xl:grid-cols-[minmax(0,180px)_minmax(0,1fr)]">
-      <div className="relative mx-auto h-44 w-44">
+    <div className="flex min-w-0 flex-wrap items-center gap-5">
+      <div className="relative mx-auto h-44 w-44 shrink-0">
         <ResponsiveContainer>
           <PieChart>
             <Pie
@@ -74,7 +74,7 @@ export function Donut({
           </div>
         </div>
       </div>
-      <ul className="min-w-0 space-y-2 text-sm">
+      <ul className="w-full min-w-0 flex-1 basis-56 space-y-2 text-sm">
         {data.map((d, i) => (
           <li key={d.name} className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2">
             <span
@@ -82,9 +82,9 @@ export function Donut({
               style={{ background: CHART_COLORS[i % CHART_COLORS.length] }}
             />
             <span className="truncate text-muted-foreground">{d.name}</span>
-            <span className="tabular-nums">
+            <span className="flex flex-wrap justify-end gap-x-1.5 tabular-nums">
               {money(d.value)}
-              <span className="ml-1.5 text-xs text-muted-foreground">
+              <span className="text-xs text-muted-foreground">
                 {total > 0 ? Math.round((d.value / total) * 100) : 0}%
               </span>
             </span>
