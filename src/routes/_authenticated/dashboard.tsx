@@ -181,7 +181,7 @@ function Index() {
           description="Calculated from your own numbers"
           className="bg-linear-to-br from-purple/6 to-card"
         >
-          <Pill tone="purple" className="mb-4">
+          <Pill tone="purple" className="mb-4 -ml-2">
             Rule-based demo insights · not AI-generated advice
           </Pill>
           <ul className="space-y-3">
