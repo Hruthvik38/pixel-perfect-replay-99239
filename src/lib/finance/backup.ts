@@ -66,7 +66,15 @@ const stateSchema = z.object({
     goals: amount,
     savingsTarget: amount,
   }),
-  goals: z.array(z.object({ id: text, name: text, target: amount, saved: amount })),
+  goals: z.array(
+    z.object({
+      id: text,
+      name: text,
+      target: amount,
+      saved: amount,
+      years: z.number().positive().max(60).optional(),
+    }),
+  ),
   holdings: z.array(z.object({ id: text, name: text, category: text, amount })),
   risk: z
     .object({
@@ -133,7 +141,11 @@ export function parseBackup(raw: string): BackupResult {
   return {
     ok: true,
     exportedAt: file.data.exportedAt,
-    state: { ...d, budget: { ...d.budget, limits } },
+    state: {
+      ...d,
+      budget: { ...d.budget, limits },
+      goals: d.goals.map(({ years, ...g }) => (years === undefined ? g : { ...g, years })),
+    },
   };
 }
 

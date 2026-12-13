@@ -15,6 +15,15 @@ import {
   buildAssistantContext,
   contextToText,
 } from "@/lib/finance/assistant";
+import {
+  advisorRequestSchema,
+  buildAdvisorContext,
+  goalPlans,
+  goalsFit,
+  horizonOf,
+  kindsFor,
+  monthlyPlan,
+} from "@/lib/finance/advisor";
 import { assessRisk } from "@/lib/finance/risk";
 import { buildSample } from "@/lib/finance/sample";
 
@@ -201,5 +210,58 @@ describe("transaction journal", () => {
     const r = parseBackup(buildBackup(old as never, now));
     expect(r.ok && r.state.transfers).toEqual([]);
     expect(restoreSavedState(old).transfers).toEqual([]);
+  });
+});
+
+describe("advisor plan", () => {
+  it("splits the monthly investing amount in rupees for the risk profile, adding up exactly", () => {
+    const plan = monthlyPlan("Moderate", 17000);
+    expect(plan.map((p) => p.amount)).toEqual([8500, 3400, 2550, 2550]);
+    expect(plan.reduce((a, p) => a + p.amount, 0)).toBe(17000);
+    const odd = monthlyPlan("Aggressive", 9999);
+    expect(odd.reduce((a, p) => a + p.amount, 0)).toBe(9999);
+    expect(monthlyPlan("Conservative", 0).every((p) => p.amount === 0)).toBe(true);
+  });
+
+  it("works out what each goal needs a month from its time frame", () => {
+    const base = buildSample(now);
+    const s = {
+      ...base,
+      goals: [
+        { id: "g1", name: "Vehicle", target: 300000, saved: 45000, years: 5 },
+        { id: "g2", name: "Trip", target: 60000, saved: 0, years: 1 },
+        { id: "g3", name: "Someday", target: 100000, saved: 0 },
+      ],
+    };
+    const plans = goalPlans(s);
+    expect(plans.map((p) => [p.remaining, p.monthly, p.horizon])).toEqual([
+      [255000, 4250, "Medium term"],
+      [60000, 5000, "Short term"],
+      [100000, null, null],
+    ]);
+    expect(goalsFit(plans, 3000)).toEqual({ needed: 9250, budget: 3000, shortfall: 6250 });
+    expect(advisorRequestSchema.safeParse({ context: buildAdvisorContext(s, now) }).success).toBe(
+      true,
+    );
+  });
+
+  it("keeps short-term goals in steadier options whatever the risk profile", () => {
+    expect([horizonOf(2), horizonOf(3), horizonOf(7)]).toEqual([
+      "Short term",
+      "Medium term",
+      "Long term",
+    ]);
+    expect(kindsFor(1, "Aggressive")).toEqual(kindsFor(1, "Conservative"));
+    expect(kindsFor(1, "Aggressive")).not.toContain("Equity Mutual Funds");
+    expect(kindsFor(10, "Aggressive")).toContain("Equity Mutual Funds");
+  });
+
+  it("restores a goal's time frame from a backup and loads older backups without one", async () => {
+    const { buildBackup, parseBackup } = await import("@/lib/finance/backup");
+    const withYears = { ...buildSample(now) };
+    withYears.goals = withYears.goals.map((g, i) => (i === 0 ? { ...g, years: 5 } : g));
+    const back = parseBackup(buildBackup(withYears, now));
+    expect(back.ok && back.state.goals[0]?.years).toBe(5);
+    expect(back.ok && back.state.goals[1]?.years).toBeUndefined();
   });
 });

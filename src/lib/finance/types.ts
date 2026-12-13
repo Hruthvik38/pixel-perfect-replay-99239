@@ -74,6 +74,8 @@ export interface Goal {
   name: string;
   target: number;
   saved: number;
+  /** Years the person wants to reach it in; chosen on the Investment Advisor page. */
+  years?: number;
 }
 
 export interface Holding {

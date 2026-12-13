@@ -1,8 +1,9 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { AnimatePresence, motion } from "framer-motion";
-import { ArrowLeft, ArrowRight, BookOpen, Check, GitCompareArrows, Info, RotateCcw, Scale, ShieldCheck } from "lucide-react";
+import { ArrowLeft, ArrowRight, BookOpen, Check, GitCompareArrows, Info, ListChecks, RotateCcw, Scale, ShieldCheck } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { toast } from "sonner";
+import { AdvisorPlan } from "@/components/finora/AdvisorPlan";
 import { PageIntro, Panel, Pill } from "@/components/finora/ui";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { Button } from "@/components/ui/button";
@@ -184,13 +185,14 @@ function Advisor() {
       <div className="flex gap-3 rounded-2xl border border-blue/25 bg-blue/6 p-4 text-sm text-muted-foreground">
         <Info className="mt-0.5 size-4 shrink-0 text-blue" />
         <p>
-          These are educational categories chosen by simple rules, not guaranteed or personalised investment instructions and not AI-generated advice. Return figures are illustrative assumptions; rates and tax rules change, so check current terms before investing.
+          These are educational categories and amounts chosen by simple rules, not guaranteed or personalised investment instructions. Only the optional explanation on the My plan tab is AI-generated, and it is educational too, not advice. Return figures are illustrative assumptions; rates and tax rules change, so check current terms before investing.
         </p>
       </div>
 
       <Tabs value={tab} onValueChange={setTab}>
         <TabsList className="h-auto flex-wrap justify-start gap-1 rounded-xl bg-muted/70 p-1">
           <TabsTrigger value="risk" className="rounded-lg"><ShieldCheck className="mr-1.5 size-4" /> Risk assessment</TabsTrigger>
+          <TabsTrigger value="plan" className="rounded-lg"><ListChecks className="mr-1.5 size-4" /> My plan</TabsTrigger>
           <TabsTrigger value="options" className="rounded-lg"><Scale className="mr-1.5 size-4" /> Investment options</TabsTrigger>
           <TabsTrigger value="compare" className="rounded-lg"><GitCompareArrows className="mr-1.5 size-4" /> Compare</TabsTrigger>
           <TabsTrigger value="learn" className="rounded-lg"><BookOpen className="mr-1.5 size-4" /> Learning center</TabsTrigger>
@@ -272,10 +274,17 @@ function Advisor() {
                 <p className="mt-5 text-xs text-muted-foreground">
                   Your result combines all seven answers with your investment horizon, emergency savings and how much of your income goes to expenses. You chose “{state.profile.riskPreference}” as your preference at sign-up.
                 </p>
-                <Button className="mt-5 rounded-xl" onClick={() => setTab("options")}>See matching investment options <ArrowRight /></Button>
+                <div className="mt-5 flex flex-wrap gap-2">
+                  <Button className="rounded-xl" onClick={() => setTab("plan")}>See my monthly plan <ArrowRight /></Button>
+                  <Button variant="outline" className="rounded-xl" onClick={() => setTab("options")}>See matching investment options</Button>
+                </div>
               </Panel>
             </div>
           ) : null}
+        </TabsContent>
+
+        <TabsContent value="plan" className="mt-5">
+          <AdvisorPlan />
         </TabsContent>
 
         <TabsContent value="options" className="mt-5 space-y-6">
