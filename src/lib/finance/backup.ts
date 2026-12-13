@@ -5,6 +5,7 @@ import {
   CURRENCIES,
   PAYMENT_METHODS,
   RISK_PROFILES,
+  TRANSFER_ACCOUNTS,
   EMPTY_STATE,
   type Budget,
   type FinanceState,
@@ -44,6 +45,20 @@ const stateSchema = z.object({
       recurring: z.boolean(),
     }),
   ),
+  // Backups made before transfers existed have none.
+  transfers: z
+    .array(
+      z.object({
+        id: text,
+        title: text,
+        amount,
+        date,
+        from: z.enum(TRANSFER_ACCOUNTS),
+        to: z.enum(TRANSFER_ACCOUNTS),
+        note: text,
+      }),
+    )
+    .default([]),
   budget: z.object({
     limits: z.record(z.string(), amount),
     emergency: amount,
@@ -129,6 +144,7 @@ export function restoreSavedState(raw: unknown): FinanceState {
   return {
     ...EMPTY_STATE,
     ...p,
+    transfers: Array.isArray(p.transfers) ? p.transfers : [],
     profile: { ...EMPTY_STATE.profile, ...p.profile },
     budget: { ...EMPTY_STATE.budget, ...p.budget },
     calc: { ...EMPTY_STATE.calc, ...p.calc },

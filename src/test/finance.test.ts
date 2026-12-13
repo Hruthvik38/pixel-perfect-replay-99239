@@ -10,7 +10,11 @@ import {
   suggestAllocation,
   suggestedCut,
 } from "@/lib/finance/calc";
-import { assistantRequestSchema, buildAssistantContext, contextToText } from "@/lib/finance/assistant";
+import {
+  assistantRequestSchema,
+  buildAssistantContext,
+  contextToText,
+} from "@/lib/finance/assistant";
 import { assessRisk } from "@/lib/finance/risk";
 import { buildSample } from "@/lib/finance/sample";
 
@@ -119,7 +123,11 @@ describe("assistant summary", () => {
   it("carries the month totals and each category's spending against its limit", () => {
     const key = monthKey(now);
     const m = monthSummary(sample, key, key);
-    expect(ctx).toMatchObject({ income: m.income, expenses: m.expenses, available: m.income - m.expenses });
+    expect(ctx).toMatchObject({
+      income: m.income,
+      expenses: m.expenses,
+      available: m.income - m.expenses,
+    });
     const spent = ctx.categories.reduce((a, c) => a + c.spent, 0);
     expect(spent).toBe(m.expenses);
     for (const c of ctx.categories) expect(c.limit).toBe(sample.budget.limits[c.category] ?? 0);
@@ -146,5 +154,36 @@ describe("saved state recovery", () => {
     expect(partial.profile.name).toBe("Aarav");
     expect(partial.profile.horizonYears).toBe(EMPTY_STATE.profile.horizonYears);
     expect(partial.settings.notify.budget).toBe(true);
+  });
+});
+
+describe("transaction journal", () => {
+  it("lists expenses, income and transfers together, newest first", async () => {
+    const { journalEntries, filterJournal, journalTotals } = await import("@/lib/finance/journal");
+    const s = buildSample(now);
+    const all = journalEntries(s);
+    expect(all).toHaveLength(s.expenses.length + s.incomes.length + s.transfers.length);
+    const dates = all.map((e) => e.date);
+    expect(dates).toEqual([...dates].sort().reverse());
+    const transfers = filterJournal(all, { kind: "transfer" });
+    expect(transfers.map((t) => t.category)).toContain("Bank account → Savings account");
+    expect(journalTotals(transfers)).toEqual({ expenses: 0, income: 0, transfers: 7000 });
+    expect(filterJournal(all, { q: "emergency fund top", period: "2026-12" })).toHaveLength(1);
+  });
+
+  it("transfers never change income, expenses or savings", () => {
+    const s = buildSample(now);
+    const key = monthKey(now);
+    const without = monthSummary({ ...s, transfers: [] }, key, key);
+    expect(monthSummary(s, key, key)).toEqual(without);
+    expect(without.income).toBe(50000);
+  });
+
+  it("loads backups and saved data made before transfers existed", async () => {
+    const { buildBackup, parseBackup, restoreSavedState } = await import("@/lib/finance/backup");
+    const { transfers: _t, ...old } = buildSample(now);
+    const r = parseBackup(buildBackup(old as never, now));
+    expect(r.ok && r.state.transfers).toEqual([]);
+    expect(restoreSavedState(old).transfers).toEqual([]);
   });
 });

@@ -63,6 +63,26 @@ export function buildSample(now: Date): FinanceState {
     },
     incomes: [{ id: "sample-salary", title: "Monthly salary", amount: 50000, type: "Salary", date: payday }],
     expenses,
+    transfers: [
+      {
+        id: "sample-transfer-1",
+        title: "Emergency fund top-up",
+        amount: 5000,
+        date: `${monthKey(now)}-02`,
+        from: "Bank account",
+        to: "Savings account",
+        note: "",
+      },
+      {
+        id: "sample-transfer-2",
+        title: "Cash withdrawal",
+        amount: 2000,
+        date: `${monthKey(now)}-03`,
+        from: "Bank account",
+        to: "Cash",
+        note: "",
+      },
+    ],
     budget: {
       limits: {
         Rent: 10000,

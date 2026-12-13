@@ -17,7 +17,7 @@ describe("App routing", () => {
 
   it("keeps every finance page behind the signed-in gate", () => {
     const router = createRouter({ routeTree, context: { queryClient: new QueryClient() } });
-    for (const path of ["/dashboard", "/expenses", "/budget", "/assistant", "/advisor", "/portfolio", "/reports", "/settings", "/onboarding", "/account"]) {
+    for (const path of ["/dashboard", "/expenses", "/journal", "/budget", "/assistant", "/advisor", "/portfolio", "/reports", "/settings", "/onboarding", "/account"]) {
       const ids = router.matchRoutes(path).map((m) => m.routeId);
       expect(ids, path).toContain("/_authenticated");
     }

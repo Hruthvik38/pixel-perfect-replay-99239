@@ -48,6 +48,27 @@ export interface Expense {
   recurring: boolean;
 }
 
+/** Places money can move between. A transfer is neither income nor an expense. */
+export const TRANSFER_ACCOUNTS = [
+  "Bank account",
+  "Savings account",
+  "Cash",
+  "Digital wallet",
+  "Credit card",
+  "Investment account",
+] as const;
+export type TransferAccount = (typeof TRANSFER_ACCOUNTS)[number];
+
+export interface Transfer {
+  id: string;
+  title: string;
+  amount: number;
+  date: string;
+  from: TransferAccount;
+  to: TransferAccount;
+  note: string;
+}
+
 export interface Goal {
   id: string;
   name: string;
@@ -105,6 +126,7 @@ export interface FinanceState {
   profile: Profile;
   incomes: Income[];
   expenses: Expense[];
+  transfers: Transfer[];
   budget: Budget;
   goals: Goal[];
   holdings: Holding[];
@@ -126,6 +148,7 @@ export const EMPTY_STATE: FinanceState = {
   },
   incomes: [],
   expenses: [],
+  transfers: [],
   budget: { limits: {}, emergency: 0, investing: 0, goals: 0, savingsTarget: 0 },
   goals: [],
   holdings: [],

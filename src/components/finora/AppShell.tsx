@@ -10,6 +10,7 @@ import {
   LogOut,
   MessagesSquare,
   Moon,
+  NotebookText,
   PiggyBank,
   Receipt,
   Search,
@@ -60,6 +61,7 @@ import { Disclaimer, Logo, Pill } from "./ui";
 export const NAV = [
   { to: "/dashboard", label: "Overview", icon: LayoutDashboard },
   { to: "/expenses", label: "Expense Tracker", icon: Receipt },
+  { to: "/journal", label: "Transaction Journal", icon: NotebookText },
   { to: "/budget", label: "Budget Planner", icon: PiggyBank },
   { to: "/assistant", label: "Ask Finora", icon: MessagesSquare },
   { to: "/advisor", label: "AI Investment Advisor", icon: Sparkles },

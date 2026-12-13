@@ -28,12 +28,15 @@ import { toNumber } from "@/lib/finance/format";
 import {
   CATEGORIES,
   PAYMENT_METHODS,
+  TRANSFER_ACCOUNTS,
   type Category,
   type Expense,
   type Goal,
   type Holding,
   type Income,
   type PaymentMethod,
+  type Transfer,
+  type TransferAccount,
 } from "@/lib/finance/types";
 import { newId, useFinance } from "@/store/finance";
 import { Field } from "./ui";
@@ -316,6 +319,111 @@ export function IncomeDialog({
             <SelectItem value="Other">Additional income</SelectItem>
           </SelectContent>
         </Select>
+      </Field>
+    </FormDialog>
+  );
+}
+
+export function TransferDialog({
+  open,
+  onOpenChange,
+  editing,
+}: {
+  open: boolean;
+  onOpenChange: (o: boolean) => void;
+  editing: Transfer | null;
+}) {
+  const { update } = useFinance();
+  const [title, setTitle] = useState("");
+  const [amount, setAmount] = useState("");
+  const [date, setDate] = useState("");
+  const [from, setFrom] = useState<TransferAccount>("Bank account");
+  const [to, setTo] = useState<TransferAccount>("Savings account");
+  const [note, setNote] = useState("");
+  const [errors, setErrors] = useState<Errors>({});
+
+  useEffect(() => {
+    if (!open) return;
+    setTitle(editing?.title ?? "");
+    setAmount(editing ? String(editing.amount) : "");
+    setDate(editing?.date ?? toISO(new Date()));
+    setFrom(editing?.from ?? "Bank account");
+    setTo(editing?.to ?? "Savings account");
+    setNote(editing?.note ?? "");
+    setErrors({});
+  }, [open, editing]);
+
+  function submit() {
+    const e: Errors = {};
+    if (!title.trim()) e["title"] = "Give this transfer a title";
+    if (toNumber(amount) <= 0) e["amount"] = "Enter an amount above 0";
+    if (!/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(date)) e["date"] = "Choose a date";
+    if (from === to) e["to"] = "Choose a different place than the one it leaves";
+    setErrors(e);
+    if (Object.keys(e).length) return;
+    const item: Transfer = {
+      id: editing?.id ?? newId(),
+      title: title.trim(),
+      amount: toNumber(amount),
+      date,
+      from,
+      to,
+      note: note.trim(),
+    };
+    update((s) => ({
+      ...s,
+      transfers: editing
+        ? s.transfers.map((x) => (x.id === editing.id ? item : x))
+        : [item, ...s.transfers],
+    }));
+    toast.success(editing ? "Transfer updated" : "Transfer added");
+    onOpenChange(false);
+  }
+
+  const accounts = TRANSFER_ACCOUNTS.map((c) => (
+    <SelectItem key={c} value={c}>
+      {c}
+    </SelectItem>
+  ));
+
+  return (
+    <FormDialog
+      open={open}
+      onOpenChange={onOpenChange}
+      title={editing ? "Edit transfer" : "Add transfer"}
+      description="Money moved between your own accounts. It does not count as income or spending."
+      onSubmit={submit}
+      submitLabel={editing ? "Save changes" : "Add transfer"}
+    >
+      <Field label="Transfer title" error={errors["title"]}>
+        <Input value={title} onChange={(e) => setTitle(e.target.value)} maxLength={80} placeholder="e.g. Move to savings" className={input} />
+      </Field>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field label="Amount" error={errors["amount"]}>
+          <Input type="number" inputMode="decimal" min={0} value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="0" className={input} />
+        </Field>
+        <Field label="Date" error={errors["date"]}>
+          <Input type="date" value={date} onChange={(e) => setDate(e.target.value)} className={input} />
+        </Field>
+        <Field label="From">
+          <Select value={from} onValueChange={(v) => setFrom(v as TransferAccount)}>
+            <SelectTrigger className={input} aria-label="From">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>{accounts}</SelectContent>
+          </Select>
+        </Field>
+        <Field label="To" error={errors["to"]}>
+          <Select value={to} onValueChange={(v) => setTo(v as TransferAccount)}>
+            <SelectTrigger className={input} aria-label="To">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>{accounts}</SelectContent>
+          </Select>
+        </Field>
+      </div>
+      <Field label="Note">
+        <Textarea value={note} onChange={(e) => setNote(e.target.value)} maxLength={200} placeholder="Optional note" className="rounded-xl" rows={2} />
       </Field>
     </FormDialog>
   );
