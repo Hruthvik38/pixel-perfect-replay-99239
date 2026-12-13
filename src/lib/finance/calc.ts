@@ -44,7 +44,10 @@ export function byCategory(expenses: Expense[]) {
     .sort((a, b) => b.amount - a.amount);
 }
 
-/** Available Balance = Income - Expenses; Savings Rate = Available / Income x 100. */
+/**
+ * Available Balance = Income - Expenses paid from income; Savings Rate = Available / Income x 100.
+ * Pass expenses without the part paid by credit card (see monthSummary).
+ */
 export function savingsRate(income: number, expenses: number) {
   return income > 0 ? ((income - expenses) / income) * 100 : 0;
 }
@@ -54,6 +57,8 @@ export interface MonthSummary {
   label: string;
   income: number;
   expenses: number;
+  /** Part of expenses paid by credit card: still spending, but not taken out of income. */
+  onCredit: number;
   savings: number;
   rate: number;
   /** True when no transactions exist and the onboarding estimate is used instead. */
@@ -71,6 +76,8 @@ export function monthSummary(s: FinanceState, key: string, currentKey: string): 
     : estimated
       ? s.profile.fixedExpenses + s.profile.variableExpenses
       : 0;
+  const onCredit = sum(tx.filter((e) => e.method === "Credit Card").map((e) => e.amount));
+  const fromIncome = expenses - onCredit;
   const hasData = hasTx || isCurrent;
   const income = hasData ? totalIncome(s) : 0;
   return {
@@ -78,8 +85,9 @@ export function monthSummary(s: FinanceState, key: string, currentKey: string): 
     label: monthLabel(key),
     income,
     expenses,
-    savings: income - expenses,
-    rate: savingsRate(income, expenses),
+    onCredit,
+    savings: income - fromIncome,
+    rate: savingsRate(income, fromIncome),
     estimated,
     hasData,
   };

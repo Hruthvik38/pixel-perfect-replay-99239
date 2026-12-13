@@ -38,6 +38,22 @@ describe("budget rules", () => {
     expect([m.income, m.expenses, m.savings, m.rate]).toEqual([50000, 25000, 25000, 50]);
   });
 
+  it("counts credit card spending as an expense but does not take it out of income", () => {
+    const base = buildSample(now);
+    const tpl = base.expenses[0]!;
+    const date = tpl.date.replace(/^\d{4}-\d{2}/, monthKey(now));
+    const s = {
+      ...base,
+      expenses: [
+        { ...tpl, id: "upi", amount: 1000, method: "UPI" as const, date },
+        { ...tpl, id: "card", amount: 2000, method: "Credit Card" as const, date },
+      ],
+    };
+    const m = monthSummary(s, monthKey(now), monthKey(now));
+    expect([m.income, m.expenses, m.onCredit, m.savings]).toEqual([50000, 3000, 2000, 49000]);
+    expect(m.rate).toBe(98);
+  });
+
   it("uses the onboarding estimate when a month has no transactions", () => {
     const s = { ...buildSample(now), expenses: [] };
     const m = monthSummary(s, monthKey(now), monthKey(now));
@@ -126,7 +142,7 @@ describe("assistant summary", () => {
     expect(ctx).toMatchObject({
       income: m.income,
       expenses: m.expenses,
-      available: m.income - m.expenses,
+      available: m.savings,
     });
     const spent = ctx.categories.reduce((a, c) => a + c.spent, 0);
     expect(spent).toBe(m.expenses);

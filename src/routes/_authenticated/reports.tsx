@@ -104,7 +104,7 @@ function Reports() {
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard label="Income" icon={Wallet} hint={`${r.months.length} month${r.months.length === 1 ? "" : "s"} with data`}>{money(r.income)}</StatCard>
         <StatCard label="Total expenses" icon={Receipt} tone="purple">{money(r.expenses)}</StatCard>
-        <StatCard label="Total savings" icon={PiggyBank} tone="blue">{money(r.savings)}</StatCard>
+        <StatCard label="Total savings" icon={PiggyBank} tone="blue" {...(r.onCredit > 0 ? { hint: `${money(r.onCredit)} on credit card not deducted` } : {})}>{money(r.savings)}</StatCard>
         <StatCard label="Savings percentage" icon={Percent} tone="navy">{Math.round(r.rate)}%</StatCard>
       </div>
 

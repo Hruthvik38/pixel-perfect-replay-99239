@@ -59,14 +59,14 @@ function BudgetPage() {
 
   return (
     <div className="space-y-6">
-      <PageIntro title="Smart Budget Planner" text="Available Balance = Total Monthly Income − Total Monthly Expenses. Decide where the rest goes." />
+      <PageIntro title="Smart Budget Planner" text="Available Balance = Total Monthly Income − Total Monthly Expenses (credit card payments are not deducted). Decide where the rest goes." />
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard label="Total monthly income" icon={Wallet}><AnimatedNumber value={m.income} format={money} /></StatCard>
         <StatCard label="Total monthly expenses" icon={Receipt} tone="purple" delay={0.05} hint={m.estimated ? "Estimate from your profile" : "From this month's transactions"}>
           <AnimatedNumber value={m.expenses} format={money} />
         </StatCard>
-        <StatCard label="Available balance" icon={PiggyBank} tone="blue" delay={0.1} hint="Income minus expenses">
+        <StatCard label="Available balance" icon={PiggyBank} tone="blue" delay={0.1} hint={m.onCredit > 0 ? `${money(m.onCredit)} on credit card not deducted` : "Income minus expenses"}>
           <AnimatedNumber value={m.savings} format={money} />
         </StatCard>
         <StatCard label="Savings rate" icon={Percent} tone="navy" delay={0.15} hint="Available balance ÷ income × 100">

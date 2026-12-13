@@ -79,7 +79,11 @@ function Index() {
           icon={PiggyBank}
           tone="blue"
           delay={0.1}
-          hint={`${Math.round(m.rate)}% savings rate`}
+          hint={
+            m.onCredit > 0
+              ? `${Math.round(m.rate)}% savings rate · ${money(m.onCredit)} on credit card not deducted`
+              : `${Math.round(m.rate)}% savings rate`
+          }
         >
           <AnimatedNumber value={m.savings} format={money} />
         </StatCard>

@@ -31,6 +31,7 @@ export function reportData(s: FinanceState, period: Period, now: Date) {
     .sort((a, b) => b.date.localeCompare(a.date));
   const income = sum(months.map((m) => m.income));
   const expenses = sum(months.map((m) => m.expenses));
+  const onCredit = sum(months.map((m) => m.onCredit));
   const cats = byCategory(tx);
   const n = Math.max(1, months.length);
   const budget = CATEGORIES.map((c) => ({
@@ -50,8 +51,9 @@ export function reportData(s: FinanceState, period: Period, now: Date) {
     tx,
     income,
     expenses,
-    savings: income - expenses,
-    rate: savingsRate(income, expenses),
+    onCredit,
+    savings: income - (expenses - onCredit),
+    rate: savingsRate(income, expenses - onCredit),
     cats,
     budget,
     estimated: months.some((m) => m.estimated),
@@ -81,6 +83,7 @@ export function buildReportSheets(s: FinanceState, period: Period, now: Date): S
         ["Metric", `Amount (${s.settings.currency})`],
         ["Total income", r.income],
         ["Total expenses", r.expenses],
+        ["Paid by credit card (not taken from income)", r.onCredit],
         ["Total savings", r.savings],
         ["Savings rate (%)", pct(r.rate)],
         ["Risk profile", `${risk.profile} (${risk.assessed ? "assessed" : "self-selected"})`],
