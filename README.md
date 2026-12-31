@@ -189,3 +189,6 @@ Finora AI is an educational financial assistance project. AI-generated investmen
 ⭐ If you find Finora AI interesting, consider giving this repository a star!
 
 **Built with ❤️ using modern web technologies.**
+## 🔗 GitHub Repository
+
+[View Finora AI on GitHub](https://github.com/Hruthvik38/pixel-perfect-replay-99239)
