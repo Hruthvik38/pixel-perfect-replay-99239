@@ -66,7 +66,6 @@ function AssistantPage() {
   const [confirmClear, setConfirmClear] = useState(false);
   const abortRef = useRef<AbortController | null>(null);
   const composerRef = useRef<HTMLDivElement>(null);
-
   const context = useMemo(() => buildAssistantContext(state, now), [state, now]);
   const hasData = context.income > 0 || context.categories.length > 0;
   const busy = status !== "ready";

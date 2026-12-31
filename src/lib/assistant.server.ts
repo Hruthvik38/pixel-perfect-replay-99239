@@ -1,4 +1,4 @@
-import { GatewayError, streamResponse } from "@lovable.dev/ai-gateway";
+import OpenAI from "openai";
 import { advisorContextToText, type AdvisorRequest } from "./finance/advisor";
 import { contextToText, type AssistantRequest } from "./finance/assistant";
 
@@ -22,19 +22,27 @@ Rules:
 type Frame =
   { type: "delta"; text: string } | { type: "error"; message: string } | { type: "done" };
 
-function explain(error: unknown) {
-  if (error instanceof GatewayError) {
-    console.error("assistant gateway error", JSON.stringify(error.toJSON()));
-    if (error.code === "payment_required")
-      return "The AI assistant has run out of credits. Add credits to the workspace, then ask again.";
-    if (error.code === "rate_limited")
-      return "The assistant is busy right now. Please wait a moment and ask again.";
+function explain(error: unknown): string {
+  if (error instanceof OpenAI.APIError) {
+    console.error("OpenAI API error", {
+      status: error.status,
+      message: error.message,
+    });
+
+    if (error.status === 429) {
+      return "The AI assistant is receiving too many requests or has reached its API usage limit. Please try again later.";
+    }
+
+    if (error.status === 401) {
+      return "The AI service authentication failed. Please check the server API configuration.";
+    }
+
     return "The assistant could not answer just now. Please try again.";
   }
+
   console.error("assistant error", error);
   return "Something went wrong while answering. Please try again.";
 }
-
 const ADVISOR_INSTRUCTIONS = `You are the explainer inside the Investment Advisor of Finora AI, an educational personal-finance app built as an academic project.
 The "Plan" block holds a person's risk profile, how the app's simple rules split their monthly investing amount across kinds of investment, and what each savings goal needs. Explain it in plain language for a beginner.
 
@@ -55,33 +63,63 @@ Rules:
 type Turn = { role: "user" | "assistant"; content: string };
 
 /** Streams a model answer as newline-delimited JSON frames the pages read. */
-function streamAnswer(instructions: string, input: Turn[], signal: AbortSignal): Response {
+function streamAnswer(
+  instructions: string,
+  input: Turn[],
+  signal: AbortSignal,
+): Response {
   const encoder = new TextEncoder();
+
   const body = new ReadableStream<Uint8Array>({
     async start(controller) {
-      const send = (f: Frame) => controller.enqueue(encoder.encode(`${JSON.stringify(f)}\n`));
+      const send = (f: Frame) =>
+  controller.enqueue(encoder.encode(`${JSON.stringify(f)}\n`));
       try {
-        const stream = await streamResponse(
-          {
-            model: "openai/gpt-6-astra",
-            instructions,
-            input,
-          },
-          // Only the person's Stop button (which closes the request) cancels the answer.
-          { signal },
-        );
-        for await (const event of stream) {
-          if (
-            event.type === "response.output_text.delta" ||
-            event.type === "response.refusal.delta"
-          ) {
-            send({ type: "delta", text: event.delta });
-          }
-        }
-        send({ type: "done" });
-      } catch (error) {
-        if (!signal.aborted) send({ type: "error", message: explain(error) });
-      } finally {
+  const apiKey = process.env.GROQ_API_KEY;
+
+
+  if (!apiKey) {
+    throw new Error("GROQ_API_KEY is missing from the server environment.");
+  }
+
+  const client = new OpenAI({
+    apiKey,
+    baseURL: "https://api.groq.com/openai/v1",
+  });
+
+
+const stream = await client.chat.completions.create(
+    
+    {
+      model: "openai/gpt-oss-120b",
+      messages: [
+        { role: "system", content: instructions },
+        ...input,
+      ],
+      stream: true,
+    },
+    { signal },
+  );
+
+  for await (const chunk of stream) {
+    const content = chunk.choices[0]?.delta?.content;
+  
+    if (typeof content === "string" && content.length > 0) {
+      send({ type: "delta", text: content });
+    }
+  }
+
+  if (!signal.aborted) {
+    send({ type: "done" });
+  }
+} catch (error) {
+ 
+
+  if (!signal.aborted) {
+    send({ type: "error", message: explain(error) });
+  }
+}
+      finally {
         try {
           controller.close();
         } catch {
@@ -90,11 +128,14 @@ function streamAnswer(instructions: string, input: Turn[], signal: AbortSignal):
       }
     },
   });
+
   return new Response(body, {
-    headers: { "content-type": "application/x-ndjson; charset=utf-8", "cache-control": "no-store" },
+    headers: {
+      "content-type": "application/x-ndjson; charset=utf-8",
+      "cache-control": "no-store",
+    },
   });
 }
-
 export const streamAssistantAnswer = (req: AssistantRequest, signal: AbortSignal) =>
   streamAnswer(
     INSTRUCTIONS,

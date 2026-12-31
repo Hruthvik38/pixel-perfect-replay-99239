@@ -1,6 +1,7 @@
 import type { Currency } from "./types";
 
 export function formatMoney(n: number, currency: Currency = "INR") {
+  
   return new Intl.NumberFormat(currency === "INR" ? "en-IN" : "en-US", {
     style: "currency",
     currency,
